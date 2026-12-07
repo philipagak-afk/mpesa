@@ -3,7 +3,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -12,11 +11,43 @@ import {
 import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import axios from "axios";
+import { useState } from "react";
 
 export function PaymentForm() {
+  const[amount,setAmount]=useState("1")
+  const[phone,setPhone]=useState("254741791788")
+  const[isLoading,setIsLoading]=useState(false)
+  const[error,setError]=useState("")
+
+  async function handlePayment (e){
+    e.preventDefault()
+    if (!phone ||!amount )return
+    try {
+      setIsLoading(true)
+      setError("")
+
+      const response = await axios.post("http://localhost:4000/api/v1/stkpush",{
+        phone,
+        amount:Number(amount)
+      
+      })
+
+      const data=response.data
+      console.log (data)
+      
+    } catch (err) {
+      console.error(err)
+      setError("payment failed")
+      
+    }
+    finally{
+      setIsLoading(false)
+    }
+
+  }
   return (
     <Dialog>
-      <form>
         <DialogTrigger asChild>
           <Button variant="outline">Make Payment</Button>
         </DialogTrigger>
@@ -25,24 +56,26 @@ export function PaymentForm() {
             <DialogTitle>Make Payment</DialogTitle>
             
           </DialogHeader>
+      <form id="make-payment" onSubmit={handlePayment}>
           <FieldGroup>
             <Field>
-              <Label htmlFor="name-1">Name</Label>
-              <Input id="name-1" name="name" defaultValue="Pedro Duarte" />
+              <Label htmlFor="phone">phone</Label>
+              <Input id="phone" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} />
             </Field>
             <Field>
-              <Label htmlFor="username-1">Username</Label>
-              <Input id="username-1" name="username" defaultValue="@peduarte" />
+              <Label htmlFor="amount">amount</Label>
+              <Input id="amount" name="amount" value={amount} onChange={e=>setAmount(e.target.value)} />
             </Field>
           </FieldGroup>
+          {error&& <p className="text-red-500 text-sm font-semibold" >{error}</p>}
+            </form>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
             </DialogClose>
-            <Button type="submit">Save changes</Button>
+            <Button type="submit" disabled={isLoading} form="make-payment">{isLoading?"processing...":"pay"}</Button>
           </DialogFooter>
         </DialogContent>
-      </form>
     </Dialog>
   )
 }
