@@ -11,6 +11,7 @@ import {
 import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { getMpesaMessage } from "@/lib/utils";
 import axios from "axios";
 import { useState } from "react";
 
@@ -19,6 +20,44 @@ export function PaymentForm() {
   const[phone,setPhone]=useState("254741791788")
   const[isLoading,setIsLoading]=useState(false)
   const[error,setError]=useState("")
+  const[open, setOpen]=useState(false)
+
+  async function paymentConfirmation(checkoutRequestID){
+    let attempts=0;
+    const interval=setInterval(async()=>{
+      attempts++
+      try {
+        const response=await axios.get(`http://localhost:4000/api/v1/payments/${checkoutRequestID}`)
+        const data=response.data
+        console.log(data);
+
+        if(data.success){
+          clearInterval(interval)
+          setError("")
+          setOpen(false)
+          return
+        }
+        if(!data.success  && attempts>=10){
+          clearInterval(interval)
+         
+          
+          const message=getMpesaMessage(data?.ResultCode,data?.payment?.resultDesc)
+          setError(message)
+
+        }
+        if(attempts >=10){
+          clearInterval(interval)
+          setError("payment confirmation is taking longer than expected")
+        }
+        
+      } catch (error) {
+        console.error(error)
+        
+      }
+    },200
+  )
+  
+  }
 
   async function handlePayment (e){
     e.preventDefault()
@@ -35,6 +74,7 @@ export function PaymentForm() {
 
       const data=response.data
       console.log (data)
+      paymentConfirmation(data.CheckoutRequestID);
       
     } catch (err) {
       console.error(err)
@@ -47,7 +87,7 @@ export function PaymentForm() {
 
   }
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button variant="outline">Make Payment</Button>
         </DialogTrigger>
